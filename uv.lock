@@ -133,7 +133,7 @@ requires-dist = [
     { name = "pydantic-settings" },
     { name = "pygit2" },
     { name = "python-dateutil" },
-    { name = "steamio", git = "https://github.com/Aluerie/steam.py?rev=introduce-ext.dota2" },
+    { name = "steamio", git = "https://github.com/Aluerie/steam.py?rev=main" },
     { name = "tabulate" },
     { name = "thefuzz" },
     { name = "twitchio", extras = ["starlette"] },
@@ -1800,7 +1800,7 @@ wheels = [
 [[package]]
 name = "steamio"
 version = "1.2.0"
-source = { git = "https://github.com/Aluerie/steam.py?rev=introduce-ext.dota2#a6a2fd81c01e84aba50e53e0c192af54d3240543" }
+source = { git = "https://github.com/Aluerie/steam.py?rev=main#0b3ce9382144ed4444cffa10327674e5efc7669e" }
 dependencies = [
     { name = "aiohttp" },
     { name = "beautifulsoup4" },

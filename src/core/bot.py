@@ -43,6 +43,16 @@ __all__ = (
 type Context = commands.Context[Bot]
 
 
+def load_subset() -> dict[str, list[str]]:
+    """Load the extensions listed in the git-ignored `subset.py`, or none if that file doesn't exist."""
+    try:
+        from subset import SUBSET  # ruff: ignore[import-outside-top-level]  # ty: ignore[unresolved-import, unused-ignore-comment]
+    except ModuleNotFoundError:
+        logger.warning("Subset mode without `subset.py`: only `ext.beta` will be loaded.")
+        return {}
+    return SUBSET
+
+
 class Bot(BotBase, commands.Bot):
     """AluBot.
 
@@ -261,8 +271,8 @@ class Bot(BotBase, commands.Bot):
 
     @override
     def get_extensions(self, *, is_subset_mode: bool) -> tuple[str, ...]:  # ty: ignore[invalid-method-override]
-        """Get list of bot extensions to load."""
-        return super().get_extensions(is_subset_mode=is_subset_mode, package=ext)
+        """Get list of bot extensions to load: all of them, or in subset mode only those listed in `subset.py`."""
+        return super().get_extensions(package=ext, subset=load_subset() if is_subset_mode else None)
 
     @override
     async def setup_hook(self) -> None:

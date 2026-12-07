@@ -23,36 +23,32 @@ dependencies = [
     "asyncpg",
     "beautifulsoup4",
     "click",
-    "dateparser",
     "discord-py[speed,voice]",
     "emoji",
     "ffmpeg",
     "githubkit",
     "jishaku",
     "loguru>=0.8.0",
-    "lru-dict",
     "lxml",
     "matplotlib",
     "numpy",
-    "orjson",
     "pillow",
     "psutil",
     "pulsefire",
     "pydantic-settings",
-    "pygit2",
-    "python-dateutil",
+    "shared-bot-utilities",
     "steamio",
     "tabulate",
     "thefuzz",
     "twitchio[starlette]",
-    "tzdata>=2026.5",
     "unidiff",
     "urllib3",
-    "uvloop ; sys_platform == 'linux'",
 ]
 
 
 [tool.uv.sources]
+# A checkout of github.com/Aluerie/Shared-Bot-Utilities next to this repository's folder.
+shared-bot-utilities = { path = "../Shared-Bot-Utilities", editable = true }
 steamio = { git = "https://github.com/Aluerie/steam.py", rev = "main" }
 jishaku = { git = "https://github.com/Gorialis/jishaku.git" }
 
@@ -93,10 +89,7 @@ unsound-yield = "ignore" # `Any` is fine
 preview = true
 line-length = 120
 target-version = "py315"
-exclude = [
-    ".venv",
-    "src/shared/tests", # the submodule's own tests are checked by its own CI
-]
+exclude = [".venv"]
 src = ["src"]
 
 
@@ -200,6 +193,7 @@ line-ending = "auto"
 
 
 [tool.ruff.lint.isort]
+known-first-party = ["shared"] # installed from ../Shared-Bot-Utilities, but it's my own code: keep it next to `core`, `utils`
 split-on-trailing-comma = true
 combine-as-imports = true
 

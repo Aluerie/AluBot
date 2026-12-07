@@ -69,32 +69,26 @@ dependencies = [
     { name = "asyncpg" },
     { name = "beautifulsoup4" },
     { name = "click" },
-    { name = "dateparser" },
     { name = "discord-py", extra = ["speed", "voice"] },
     { name = "emoji" },
     { name = "ffmpeg" },
     { name = "githubkit" },
     { name = "jishaku" },
     { name = "loguru" },
-    { name = "lru-dict" },
     { name = "lxml" },
     { name = "matplotlib" },
     { name = "numpy" },
-    { name = "orjson" },
     { name = "pillow" },
     { name = "psutil" },
     { name = "pulsefire" },
     { name = "pydantic-settings" },
-    { name = "pygit2" },
-    { name = "python-dateutil" },
+    { name = "shared-bot-utilities" },
     { name = "steamio" },
     { name = "tabulate" },
     { name = "thefuzz" },
     { name = "twitchio", extra = ["starlette"] },
-    { name = "tzdata" },
     { name = "unidiff" },
     { name = "urllib3" },
-    { name = "uvloop", marker = "sys_platform == 'linux'" },
 ]
 
 [package.dev-dependencies]
@@ -115,32 +109,26 @@ requires-dist = [
     { name = "asyncpg" },
     { name = "beautifulsoup4" },
     { name = "click" },
-    { name = "dateparser" },
     { name = "discord-py", extras = ["speed", "voice"] },
     { name = "emoji" },
     { name = "ffmpeg" },
     { name = "githubkit" },
     { name = "jishaku", git = "https://github.com/Gorialis/jishaku.git" },
     { name = "loguru", specifier = ">=0.8.0" },
-    { name = "lru-dict" },
     { name = "lxml" },
     { name = "matplotlib" },
     { name = "numpy" },
-    { name = "orjson" },
     { name = "pillow" },
     { name = "psutil" },
     { name = "pulsefire" },
     { name = "pydantic-settings" },
-    { name = "pygit2" },
-    { name = "python-dateutil" },
+    { name = "shared-bot-utilities", editable = "../Shared-Bot-Utilities" },
     { name = "steamio", git = "https://github.com/Aluerie/steam.py?rev=main" },
     { name = "tabulate" },
     { name = "thefuzz" },
     { name = "twitchio", extras = ["starlette"] },
-    { name = "tzdata", specifier = ">=2026.5" },
     { name = "unidiff" },
     { name = "urllib3" },
-    { name = "uvloop", marker = "sys_platform == 'linux'" },
 ]
 
 [package.metadata.requires-dev]
@@ -483,7 +471,7 @@ wheels = [
 
 [[package]]
 name = "dateparser"
-version = "1.4.3"
+version = "1.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-dateutil" },
@@ -491,9 +479,9 @@ dependencies = [
     { name = "regex" },
     { name = "tzlocal" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c7/5d/bd21ba1519b6b1e222b29878301d2e1fb928e890dc7d085fa4222ac5671b/dateparser-1.4.3.tar.gz", hash = "sha256:bab8c43a746266e68142f4926e69438ce551441aa88e54e78bb6410bf3ee7000", size = 362152, upload-time = "2026-09-03T10:07:54.545Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/89/d9/d15e289b14dd41758bcc89ad41cab96647ed221e7d4fa8b0dc27bf089740/dateparser-1.5.1.tar.gz", hash = "sha256:1c3d4a568b4f4d615adfc2945b54596adffc14f955c9b435030b5236226a4366", size = 503120, upload-time = "2026-11-17T12:24:46.565Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/30/5f/63f927b5ffd1cc2c030fc2bd362bf920890e8806cf42f701198de5b3f9c7/dateparser-1.4.3-py3-none-any.whl", hash = "sha256:cbce86c64e0cea5c54c84c015d34c903d46c51bfad50632bf2f05a6141d10c05", size = 322384, upload-time = "2026-09-03T10:07:52.913Z" },
+    { url = "https://files.pythonhosted.org/packages/81/f0/1efe5925fb65ba58628656ae19bea27764f6e6817ecbc756c98746fce8e1/dateparser-1.5.1-py3-none-any.whl", hash = "sha256:1d312d2dbc3cddd61fe96d336af733b54bd01d7beb5657a432c7d1c2a144a5c8", size = 376770, upload-time = "2026-11-17T12:24:44.628Z" },
 ]
 
 [[package]]
@@ -854,7 +842,7 @@ wheels = [
 
 [[package]]
 name = "jishaku"
-version = "2.7.5a559+g0f8efe3.master"
+version = "2.7.5a559+g0f8efe3.main"
 source = { git = "https://github.com/Gorialis/jishaku.git#0f8efe325117a8711415a1996612a0329446c631" }
 dependencies = [
     { name = "braceexpand" },
@@ -1754,6 +1742,52 @@ wheels = [
 ]
 
 [[package]]
+name = "shared-bot-utilities"
+version = "0.1.0"
+source = { editable = "../Shared-Bot-Utilities" }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "asyncpg" },
+    { name = "click" },
+    { name = "dateparser" },
+    { name = "discord-py" },
+    { name = "loguru" },
+    { name = "lru-dict" },
+    { name = "orjson" },
+    { name = "pygit2" },
+    { name = "python-dateutil" },
+    { name = "steamio" },
+    { name = "tzdata" },
+    { name = "uvloop", marker = "sys_platform == 'linux'" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiohttp" },
+    { name = "asyncpg" },
+    { name = "click" },
+    { name = "dateparser", specifier = ">=1.5.1" },
+    { name = "discord-py" },
+    { name = "loguru", specifier = ">=0.8.0" },
+    { name = "lru-dict" },
+    { name = "orjson" },
+    { name = "pygit2" },
+    { name = "python-dateutil" },
+    { name = "steamio", git = "https://github.com/Aluerie/steam.py?rev=main" },
+    { name = "tzdata", specifier = ">=2026.6" },
+    { name = "uvloop", marker = "sys_platform == 'linux'" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "asyncpg-stubs" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "ruff", specifier = "==0.17.2" },
+    { name = "ty", specifier = "==0.0.91" },
+]
+
+[[package]]
 name = "six"
 version = "1.17.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1942,11 +1976,11 @@ wheels = [
 
 [[package]]
 name = "tzdata"
-version = "2026.5"
+version = "2026.6"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/d9/68/f1b440335057bfce71b6e50a9d09445aa2ecbd08359a337976627b8409e7/tzdata-2026.5.tar.gz", hash = "sha256:8cc73c0a0bfca7dbfa59235d60b2eff82231dee33f53d206db1acd9173cfc0a7", size = 200404, upload-time = "2026-10-03T09:23:14.143Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/29/6a1391d31cd00ff9e927215a224a880e1e84e826b64ba80a499e51c074d8/tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d", size = 201017, upload-time = "2026-10-28T09:57:09.137Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/94/21/1e5995a1c920cce14e4bffae20c665ec10e7ed03ab25e006cd741092b718/tzdata-2026.5-py2.py3-none-any.whl", hash = "sha256:b683bd1b6659ddcd810ff02ad09ba821d4bf1065072805063eb35c49617905ac", size = 347996, upload-time = "2026-10-03T09:23:12.535Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec", size = 348210, upload-time = "2026-10-28T09:57:07.276Z" },
 ]
 
 [[package]]

@@ -39,8 +39,10 @@ jobs:
       LOCAL_API_KEY: fake
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: recursive
+
+      # `shared-bot-utilities` is installed from a checkout next to the bot's folder
+      - name: Clone Shared-Bot-Utilities
+        run: git clone --depth 1 https://github.com/Aluerie/Shared-Bot-Utilities.git ../Shared-Bot-Utilities
 
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
 
@@ -98,7 +100,12 @@ jobs:
             set -e
             cd ./AluBot
             git pull --ff-only
-            git submodule update --init --recursive
+            # `git pull` keeps the folder of the removed `src/shared` submodule, and `python src/main.py` would import
+            # that stale copy instead of the installed package
+            rm -rf src/shared
+            # `shared-bot-utilities` is installed from a checkout next to the bots, which all their deploys keep current
+            if [ -d ../Shared-Bot-Utilities ]; then git -C ../Shared-Bot-Utilities pull --ff-only
+            else git clone https://github.com/Aluerie/Shared-Bot-Utilities.git ../Shared-Bot-Utilities; fi
             ~/.local/bin/uv sync --no-dev
             # the unit file is a symlink to the repo's alubot.service, so this picks up any changes to it
             sudo systemctl daemon-reload

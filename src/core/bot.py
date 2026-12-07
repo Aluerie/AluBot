@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 import io
 import sys
 from typing import TYPE_CHECKING, Any, Literal, override
@@ -46,11 +47,13 @@ type Context = commands.Context[Bot]
 def load_subset() -> dict[str, list[str]]:
     """Load the extensions listed in the git-ignored `subset.py`, or none if that file doesn't exist."""
     try:
-        from subset import SUBSET  # ruff: ignore[import-outside-top-level]  # ty: ignore[unresolved-import, unused-ignore-comment]
+        # imported by name: the file exists only on machines that run subset mode (not in CI or on the VPS),
+        # so a plain import would need a `ty: ignore` that is unused on one of them either way
+        subset = importlib.import_module("subset")
     except ModuleNotFoundError:
         logger.warning("Subset mode without `subset.py`: only `ext.beta` will be loaded.")
         return {}
-    return SUBSET
+    return subset.SUBSET
 
 
 class Bot(BotBase, commands.Bot):

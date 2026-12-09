@@ -427,8 +427,7 @@ class TimezoneManager:
             The IANA key or `None` if the user has no timezone set.
         """
         query = "SELECT timezone FROM user_settings WHERE id = $1;"
-        record = await self.bot.pool.fetchrow(query, user_id)
-        return record["timezone"] if record else None
+        return await self.bot.pool.fetchval_as(str, query, user_id)
 
     async def get_tzinfo(self, user_id: int, /) -> dt.tzinfo:
         """Get the timezone of the user as `tzinfo`, UTC if the user has none (or the saved one is unusable).

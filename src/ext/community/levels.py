@@ -8,7 +8,7 @@ import bisect
 import datetime as dt
 import itertools
 import re
-from typing import TYPE_CHECKING, Final, TypedDict, override
+from typing import TYPE_CHECKING, Final, override
 
 import discord
 from discord import app_commands
@@ -19,22 +19,27 @@ from tabulate import tabulate
 from core import Cog
 from shared import clock, fmt, globs
 from shared.concepts import loop
+from shared.models import db_row
 from utils import const, pages
 
 if TYPE_CHECKING:
     from core import Bot, Interaction
 
-    class RemoveLongGoneRow(TypedDict):
-        id: int
-        name: str
-        last_seen: dt.datetime
-
-    class LeaderboardQueryRow(TypedDict):
-        id: int
-        experience: int
-
 
 __all__ = ("Levels",)
+
+
+@db_row
+class RemoveLongGoneRow:
+    id: int
+    name: str
+    last_seen: dt.datetime
+
+
+@db_row
+class LeaderboardRow:
+    id: int
+    experience: int
 
 
 LAST_SEEN_TIMEOUT = 60
@@ -134,9 +139,9 @@ class Levels(Cog):
             FROM community_members
             ORDER BY experience DESC;
         """
-        rows: list[LeaderboardQueryRow] = await self.bot.pool.fetch(query)
+        rows = await self.bot.pool.fetch_as(LeaderboardRow, query)
         # clean up the rows from inactive members
-        members = [(member, row) for row in rows if (member := guild.get_member(row["id"])) is not None]
+        members = [(member, row) for row in rows if (member := guild.get_member(row.id)) is not None]
 
         offset = 0
         split_size = 10
@@ -156,8 +161,8 @@ class Levels(Cog):
                             f"\n`{' ' * len(label)}"
                         ),
                         f"{member.mention}\n{' ' * len(member.mention)}",
-                        f"‎\n{get_level(row['experience'])}",
-                        f"‎\n{row['experience']}",
+                        f"‎\n{get_level(row.experience)}",
+                        f"‎\n{row.experience}",
                     ]
                     for counter, (member, row) in enumerate(batch, start=offset + 1)
                 ],
@@ -274,18 +279,18 @@ class Levels(Cog):
 
         guild = self.bot.community
         query = "SELECT id, last_seen, name FROM community_members WHERE last_seen < $1"
-        rows: list[RemoveLongGoneRow] = await self.bot.pool.fetch(query, clock.utcnow() - LONG_GONE_AFTER)
+        rows = await self.bot.pool.fetch_as(RemoveLongGoneRow, query, clock.utcnow() - LONG_GONE_AFTER)
 
         for row in rows:
-            if guild.get_member(row["id"]) is not None:
+            if guild.get_member(row.id) is not None:
                 continue  # they are in the server: `last_seen` is only updated by messages, they might just be quiet
 
-            await self.bot.pool.execute("DELETE FROM community_members WHERE id = $1", row["id"])
-            logger.info("Removed {} ({}) from the database: gone for too long.", row["name"], row["id"])
+            await self.bot.pool.execute("DELETE FROM community_members WHERE id = $1", row.id)
+            logger.info("Removed {} ({}) from the database: gone for too long.", row.name, row.id)
 
             if self.LOGS_CHANNEL_ID:
-                embed = discord.Embed(color=0xE6D690, description=f"id = {row['id']}").set_author(
-                    name=f"{row['name']} was removed from the database"
+                embed = discord.Embed(color=0xE6D690, description=f"id = {row.id}").set_author(
+                    name=f"{row.name} was removed from the database"
                 )
                 await self.bot.get_text_channel_or_test(self.LOGS_CHANNEL_ID).send(embed=embed)
 

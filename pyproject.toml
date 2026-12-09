@@ -192,6 +192,10 @@ skip-magic-trailing-comma = false
 line-ending = "auto"              
 
 
+[tool.ruff.lint.flake8-type-checking]
+# pydantic reads these classes' annotations at runtime: their imports must not move under `TYPE_CHECKING`
+runtime-evaluated-decorators = ["shared.models.db_row", "shared.models.api_model"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["shared"] # installed from ../Shared-Bot-Utilities, but it's my own code: keep it next to `core`, `utils`
 split-on-trailing-comma = true

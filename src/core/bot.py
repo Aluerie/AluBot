@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from aiohttp import ClientSession
     from PIL import Image
 
-    from shared.concepts.db import PoolTypedWithAny
+    from shared.concepts.db import Pool
     from shared.scheduler import Job
 
 
@@ -77,7 +77,7 @@ class Bot(BotBase, commands.Bot):
         self,
         *,
         session: ClientSession,
-        pool: PoolTypedWithAny,
+        pool: Pool,
         is_subset_mode: bool,
         is_test_account: bool,
     ) -> None:
@@ -133,7 +133,7 @@ class Bot(BotBase, commands.Bot):
             spam_webhook_url=env.WEBHOOK_SPAM,
         )
 
-        self.pool: PoolTypedWithAny = pool
+        self.pool: Pool = pool
         self.session: ClientSession = session
         self.extensions_to_load: tuple[str, ...] = self.get_extensions(is_subset_mode=is_subset_mode)
         if not self.test:

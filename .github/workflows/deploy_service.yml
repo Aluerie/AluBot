@@ -104,8 +104,12 @@ jobs:
             # that stale copy instead of the installed package
             rm -rf src/shared
             # `shared-bot-utilities` is installed from a checkout next to the bots, which all their deploys keep current
-            if [ -d ../Shared-Bot-Utilities ]; then git -C ../Shared-Bot-Utilities pull --ff-only
-            else git clone https://github.com/Aluerie/Shared-Bot-Utilities.git ../Shared-Bot-Utilities; fi
+            # the other bots' deploys update this checkout too: take turns, or two concurrent `git pull`s fail to lock its refs
+            (
+              flock 9
+              if [ -d ../Shared-Bot-Utilities ]; then git -C ../Shared-Bot-Utilities pull --ff-only
+              else git clone https://github.com/Aluerie/Shared-Bot-Utilities.git ../Shared-Bot-Utilities; fi
+            ) 9>../Shared-Bot-Utilities.lock
             ~/.local/bin/uv sync --no-dev
             # the unit file is a symlink to the repo's alubot.service, so this picks up any changes to it
             sudo systemctl daemon-reload

@@ -2,6 +2,18 @@
 
 - [ ] Check that the invite link's permissions cover every AluBot feature. The list lives in `invite_link` in `src/core/bot.py` and has to match the Guild Install permissions in the Developer Portal (Installation page). Example: `guild.edit(invites_disabled=True)` failed with 403 Missing Permissions because the link doesn't request Manage Server.
 - [ ] Read code from repositories in D:/CODE/_YOINK and simply try to learn the best ideas.
+- [ ] **~March 2027:** check which Steam endpoint lists Dota 2 news first. `src/ext/community/dota_news.py` polls three of them every minute and saves when each one first listed each post in the `dota_news` table. Compare the delays, then keep the fastest one (and maybe a second one as a backup) and drop the rest:
+
+  ```sql
+  SELECT title, sent_from,
+         events_api_seen_at - posted_at AS events_api,
+         rss_seen_at - posted_at AS rss,
+         news_api_seen_at - posted_at AS news_api
+  FROM alubot.dota_news
+  ORDER BY posted_at DESC;
+  ```
+
+  A NULL means that endpoint never listed the post, or it was failing at the time (look for "polling ... failed" warnings in the logs).
 
 ## 📥 From Super Productivity (outdated, probably prune me, please)
 
@@ -112,12 +124,12 @@
 - [ ] 🦢 AluBot
   - [ ] Add the reputation points on reply
   - [ ] find a better name for either utils bases or base in root
-  - [ ] bring back patch checkers but make some concurrency comparing so only the earliest news post gets posted
+  - [x] bring back patch checkers but make some concurrency comparing so only the earliest news post gets posted
   - [ ] it didnt error out when i used $valve devs or just $valve
   - [ ] also fix help command as in valve sodifj doesnt show anything
   - [ ] reminders maybe dont embed initial mesage
   - [ ] on_audit_log_entry_create\
-  - [ ] remove feedparser in favour of xml i guess
+  - [x] remove feedparser in favour of xml i guess
 - [ ] 🐬AluBot:  Lazy Code
   - [ ] check if all session.get have condition `if response.ok`. Add it if it's missing, possibly with errors.ResponseNotOK
   - [ ] Delete unused database tables like completely

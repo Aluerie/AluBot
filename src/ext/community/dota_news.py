@@ -326,9 +326,11 @@ class DotaNews(Cog):
             return url
 
     async def _send(self, post: Post) -> None:
-        """Send the post to the news channel; Discord's link preview shows the rest."""
+        """Send the post to the news channel as a heading that links to it; Discord's link preview shows the rest."""
         url = post.url if "steamstore-a.akamaihd.net" not in post.url else await self._resolve_redirect(post.url)
-        message = await self.news_webhook.send(content=f"# {post.title}\n{url}", wait=True)
+        # brackets in the title would end the masked link's text early
+        title = post.title.replace("[", "\\[").replace("]", "\\]")
+        message = await self.news_webhook.send(content=f"# [{title}]({url})", wait=True)
         await message.publish()
 
     # --- Sources 1-3: polling Steam's web endpoints -------------------------------------------------------------------

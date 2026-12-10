@@ -1,6 +1,6 @@
 # Copyright (C) 2020-present, Irene Adler 💜 (@Aluerie).
 # Licensed under MPL-2.0, see the LICENSE file for details.
-"""Bug Tracker."""
+"""Dota 2 Bug Tracker news: Valve developers' activity in the Dota2-Gameplay GitHub repository."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, Final, override
 lazy from pathlib import Path
 
 import discord
-from discord.ext import commands
 from githubkit import GitHub
 from githubkit.exception import RequestError, RequestFailed
 from loguru import logger
@@ -306,7 +305,6 @@ class BugTracker(Cog):
     valve_devs: set[str]
 
     BUGTRACKER_CHANNEL_ID: Final = const.ChannelId(1119041743002800138)
-    HIDEOUT_STEAM_DB_CHANNEL_ID: Final = const.ChannelId(873430376033452053)
 
     @override
     async def cog_load(self) -> None:
@@ -481,32 +479,6 @@ class BugTracker(Cog):
             )
             if self.bugtracker_channel.is_news():
                 await message.publish()
-
-    # --- STEAM DB REPOSTING -------------------------------------------------------------------------------------------
-
-    @discord.utils.cached_property
-    def news_webhook(self) -> discord.Webhook:
-        """Webhook to send Dota 2 News to."""
-        return self.bot.webhook_from_url_or_test(env.WEBHOOK_DOTANEWS)
-
-    @commands.Cog.listener("on_message")
-    async def filter_steam_db_messages(self, message: discord.Message) -> None:
-        """Filter SteamDB messages from uninteresting ones.
-
-        That channel contains all kind of updates, but we are only interested in blogpost ones.
-
-        Warning
-        -------
-        Reposting from steamDB resources is rude and copyright-tier bad.
-        Please, think of other ways to implement this (e.g. ISteamNews/GetNewsForApp or RSS feed)
-        """
-        if message.channel.id != self.HIDEOUT_STEAM_DB_CHANNEL_ID:
-            return
-        if "https://steamcommunity.com" not in message.content:
-            return
-
-        msg = await self.news_webhook.send(content=f"# {message.content}", wait=True)
-        await msg.publish()
 
 
 async def setup(bot: Bot) -> None:

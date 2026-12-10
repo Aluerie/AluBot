@@ -5,17 +5,15 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any, Final, override
+from typing import TYPE_CHECKING, Any
 
 import discord
 from discord import ui
 from discord.ext import commands
 from discord.utils import escape_markdown
 
-from config import env
 from core import Context, DevCog
 from shared import clock, fmt
-from shared.concepts.discord_logs import DiscordWebhookLogs
 from utils import const
 
 if TYPE_CHECKING:
@@ -24,32 +22,13 @@ if TYPE_CHECKING:
     from core import Bot
 
 
-class Hideout(DiscordWebhookLogs, DevCog):
+class Hideout(DevCog):
     """Hideout Discord Guild Related Features."""
 
     JAILED_BOTS_ROLE_ID = 1090428532162822234
 
-    GLOBAL_LOGS_CHANNEL_ID = 997149550324240465
-
-    EXTRA_EXACT_AVATAR_MAPPING: Final[dict[str, str]] = {
-        "discord.gateway": "https://em-content.zobj.net/source/microsoft/476/broken-heart_1f494.png",
-        "core.bot": "https://em-content.zobj.net/source/microsoft/476/swan_1f9a2.png",
-        "ext.dev.reload": "https://em-content.zobj.net/source/microsoft/476/counterclockwise-arrows-button_1f504.png",
-    }
-
-    def __init__(self, bot: Bot) -> None:
-        super().__init__(env.WEBHOOK_LOGGER, bot.session)
-        super(DevCog, self).__init__(bot)
-
-    @override
-    async def cog_load(self) -> None:
-        await self.load()
-        await super().cog_load()
-
-    @override
-    async def cog_unload(self) -> None:
-        await self.teardown()
-        await super().cog_unload()
+    NEWS_N_INFO_CHANNEL_ID = 971504469995049041
+    """Channel in the hideout that gets the "Joined Guild" / "Left Guild" cards."""
 
     # --- JAILED BOTS --------------------------------------------------------------------------------------------------
 
@@ -179,7 +158,7 @@ class Hideout(DiscordWebhookLogs, DevCog):
         """Send a notification with guild stats on `guild_join` events."""
         await self._send_guild_info(
             guild,
-            destination=self.bot.get_text_channel(self.GLOBAL_LOGS_CHANNEL_ID),
+            destination=self.bot.get_text_channel(self.NEWS_N_INFO_CHANNEL_ID),
             heading="Joined Guild",
             accent_color=const.Palette.green_500,
         )
@@ -203,7 +182,7 @@ class Hideout(DiscordWebhookLogs, DevCog):
         """Send a notification with guild stats on `guild_remove` events."""
         await self._send_guild_info(
             guild,
-            destination=self.bot.get_text_channel(self.GLOBAL_LOGS_CHANNEL_ID),
+            destination=self.bot.get_text_channel(self.NEWS_N_INFO_CHANNEL_ID),
             heading="Left Guild",
             accent_color=const.Palette.red_500,
             inviter_delays=None,

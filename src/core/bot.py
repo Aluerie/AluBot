@@ -67,7 +67,6 @@ class Bot(BotBase, commands.Bot):
     if TYPE_CHECKING:
         command_prefix: set[Literal["~", "$"]]  # ty: ignore[invalid-mutable-override]
         listener_connection: asyncpg.Connection[asyncpg.Record]
-        logs_via_webhook_handler: Any
         tree: AppCommandTree
         user: discord.ClientUser
         scheduler: Scheduler

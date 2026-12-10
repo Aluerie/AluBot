@@ -144,13 +144,6 @@
 - [ ] message count should be separate var because we clean up the database from users
 - [ ] /colour should accept members/roles to show their colour info
 - [ ] rename timedelta human and div one to something better like fmt_timedelta_div _precise and also add full words for the latter (like we have at irenesbot)
-- [ ] 🪵Logging via webhook decisions
-  - [ ] If we do some eloquent decision about how logs should be written - then make etiquette.md in /docs explaining it
-  - [ ] I don't like that Dota 2 FPC logs use markdown-flavoured text in logs, but idk how to solve it and have normal text in alubot.log and markdown for discord webhook
-  - [ ] ^^^ maybe like create a second webhook in the channel;
-  - [ ] filter out edit_dota_log from logger via webhook
-  - [ ] make a function that sends both log and message via webhook
-  - [ ] another option is to make regex add the stratz.com markdown to edit logs
 
 ### ⏰⏰⏰ NEW LATER
 

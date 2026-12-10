@@ -7,6 +7,10 @@ sooner than the others. All three are polled, the first one to list a post gets 
 first listed it is saved in `dota_news`, to find out later which ones are worth keeping (see `Todo.md`).
 
 The endpoints give the same post different ids, so posts are matched by their post time, which all three share.
+
+SteamDB's Discord announcements (followed into a channel in my hideout server) are a fourth, measure-only entrant:
+their arrival times go into `dota_news_steamdb` to compare against, but nothing is ever sent from them. They are
+matched to posts by the announcement id in their steamcommunity link.
 """
 
 from __future__ import annotations
@@ -14,12 +18,14 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import email.utils
+import re
 import xml.etree.ElementTree as ET  # ruff: ignore[suspicious-xml-etree-import]  # Steam's own feed
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Final, override
 
 import aiohttp
 import discord
+from discord.ext import commands
 from loguru import logger
 
 from config import env
@@ -27,6 +33,7 @@ from core import Cog
 from shared import clock
 from shared.concepts import loop
 from shared.models import api_model, parse_json
+from utils import const
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -39,6 +46,8 @@ NEWS_COUNT = 10
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
 FAILURES_BEFORE_NOTIFYING = 30
 """Consecutive failed polls of one endpoint (one a minute) before the developers get an error notification."""
+ANNOUNCEMENT_URL_REGEX = re.compile(r"steamcommunity\.com/(?:games|ogg)/[^/\s]+/announcements/detail/(\d+)")
+"""A steamcommunity announcement link; the group is the announcement id, the one the events API calls `gid`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +57,8 @@ class Post:
     posted_at: dt.datetime
     title: str
     url: str
+    announcement_gid: str | None = None
+    """Only the events API gives it; it's what SteamDB's posts get matched by."""
 
 
 # --- Events API -------------------------------------------------------------------------------------------------------
@@ -85,6 +96,7 @@ def parse_events_api(body: bytes) -> list[Post]:
             posted_at=dt.datetime.fromtimestamp(announcement.posttime, dt.UTC),
             title=announcement.headline,
             url=f"https://steamcommunity.com/games/dota2/announcements/detail/{announcement.gid}",
+            announcement_gid=announcement.gid,
         )
         for event in parse_json(PartnerEventsResponse, body).events
         if event.published and not event.hidden and (announcement := event.announcement_body) is not None
@@ -179,6 +191,8 @@ class DotaNews(Cog):
         Consecutive failed polls per source name.
     """
 
+    HIDEOUT_STEAM_DB_CHANNEL_ID: Final = const.ChannelId(873430376033452053)
+
     @override
     async def cog_load(self) -> None:
         self.failures: dict[str, int] = dict.fromkeys((source.name for source in SOURCES), 0)
@@ -218,24 +232,29 @@ class DotaNews(Cog):
         for posted_at in sorted(seen):
             by_source = seen[posted_at]
             seen_at = [now if source.name in by_source else None for source in SOURCES]
+            gid = next(
+                (post.announcement_gid for post in by_source.values() if post.announcement_gid is not None), None
+            )
             if posted_at in known:
                 query = """
                     UPDATE dota_news
                     SET events_api_seen_at = COALESCE(events_api_seen_at, $2),
                         rss_seen_at = COALESCE(rss_seen_at, $3),
-                        news_api_seen_at = COALESCE(news_api_seen_at, $4)
+                        news_api_seen_at = COALESCE(news_api_seen_at, $4),
+                        announcement_gid = COALESCE(announcement_gid, $5)
                     WHERE posted_at = $1
                 """
-                await self.bot.pool.execute(query, posted_at, *seen_at)
+                await self.bot.pool.execute(query, posted_at, *seen_at, gid)
                 continue
 
             sent_from, post = next(iter(by_source.items()))
             await self._send(post)
             query = """
-                INSERT INTO dota_news (posted_at, title, sent_from, events_api_seen_at, rss_seen_at, news_api_seen_at)
-                VALUES ($1, $2, $3, $4, $5, $6)
+                INSERT INTO dota_news
+                    (posted_at, title, sent_from, events_api_seen_at, rss_seen_at, news_api_seen_at, announcement_gid)
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
             """
-            await self.bot.pool.execute(query, posted_at, post.title, sent_from, *seen_at)
+            await self.bot.pool.execute(query, posted_at, post.title, sent_from, *seen_at, gid)
             logger.info("Dota 2 News: sent {!r} first listed by {}", post.title, list(by_source))
 
     async def _poll(self, source: Source) -> list[Post]:
@@ -275,6 +294,24 @@ class DotaNews(Cog):
         url = post.url if "steamstore-a.akamaihd.net" not in post.url else await self._resolve_redirect(post.url)
         message = await self.news_webhook.send(content=f"# {post.title}\n{url}", wait=True)
         await message.publish()
+
+    @commands.Cog.listener("on_message")
+    async def record_steam_db_post(self, message: discord.Message) -> None:
+        """Save when SteamDB's announcement of a Steam post arrived, to compare against the polls. Nothing is sent.
+
+        Messages without a readable announcement id are saved too (with NULL), to match them by hand.
+        """
+        if message.channel.id != self.HIDEOUT_STEAM_DB_CHANNEL_ID or "steamcommunity.com" not in message.content:
+            return
+        match = ANNOUNCEMENT_URL_REGEX.search(message.content)
+        query = """
+            INSERT INTO dota_news_steamdb (message_id, announcement_gid, content, seen_at)
+            VALUES ($1, $2, $3, $4)
+            ON CONFLICT (message_id) DO NOTHING
+        """
+        await self.bot.pool.execute(
+            query, message.id, match.group(1) if match else None, message.content, message.created_at
+        )
 
 
 async def setup(bot: Bot) -> None:

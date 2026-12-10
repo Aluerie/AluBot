@@ -11,6 +11,10 @@ The endpoints give the same post different ids, so posts are matched by their po
 SteamDB's Discord announcements (followed into a channel in my hideout server) are a fourth, measure-only entrant:
 their arrival times go into `dota_news_steamdb` to compare against, but nothing is ever sent from them. They are
 matched to posts by the announcement id in their steamcommunity link.
+
+Steam's own push is a fifth, measure-only entrant: Dota2Bot is logged into Steam, gets new Dota 2 announcements
+pushed to it and forwards them with Postgres `NOTIFY` on the `dota_news` channel. Their arrival times go into
+`dota_news_steam_client`.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, override
 
 import aiohttp
+import asyncpg
 import discord
 from discord.ext import commands
 from loguru import logger
@@ -46,6 +51,8 @@ NEWS_COUNT = 10
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
 FAILURES_BEFORE_NOTIFYING = 30
 """Consecutive failed polls of one endpoint (one a minute) before the developers get an error notification."""
+NOTIFY_CHANNEL = "dota_news"
+"""The Postgres channel Dota2Bot forwards Steam's announcement pushes on."""
 ANNOUNCEMENT_URL_REGEX = re.compile(r"steamcommunity\.com/(?:games|ogg)/[^/\s]+/announcements/detail/(\d+)")
 """A steamcommunity announcement link; the group is the announcement id, the one the events API calls `gid`."""
 
@@ -153,6 +160,18 @@ def parse_news_api(body: bytes) -> list[Post]:
     ]
 
 
+# --- Steam's push, forwarded by Dota2Bot -----------------------------------------------------------------------------
+
+
+@api_model
+class SteamPush:
+    """A new announcement that Steam pushed to Dota2Bot, as it forwards it."""
+
+    announcement_gid: str
+    title: str
+    posted_at: dt.datetime
+
+
 @dataclass(frozen=True, slots=True)
 class Source:
     """One of the Steam endpoints that list Dota 2 announcements."""
@@ -189,6 +208,8 @@ class DotaNews(Cog):
     ----------
     failures
         Consecutive failed polls per source name.
+    notify_connection
+        The connection that listens to Dota2Bot's `NOTIFY`s; not from the pool, since it's never given back.
     """
 
     HIDEOUT_STEAM_DB_CHANNEL_ID: Final = const.ChannelId(873430376033452053)
@@ -196,6 +217,8 @@ class DotaNews(Cog):
     @override
     async def cog_load(self) -> None:
         self.failures: dict[str, int] = dict.fromkeys((source.name for source in SOURCES), 0)
+        self.notify_connection: asyncpg.Connection | None = None
+        self._push_tasks: set[asyncio.Task[None]] = set()
         # Discord hiccups: retry the iteration instead of stopping the task. The post isn't saved before it's sent,
         # so the next try sends it again. Endpoint errors don't get here at all, see `_poll`.
         self.news_worker.add_exception_type(discord.HTTPException)
@@ -204,6 +227,8 @@ class DotaNews(Cog):
     @override
     async def cog_unload(self) -> None:
         self.news_worker.stop()
+        if self.notify_connection is not None:
+            await self.notify_connection.close()
 
     @discord.utils.cached_property
     def news_webhook(self) -> discord.Webhook:
@@ -213,6 +238,7 @@ class DotaNews(Cog):
     @loop(minutes=1, wait_for_ready=True)
     async def news_worker(self) -> None:
         """Poll all sources, send posts that are new and save when each source first listed each post."""
+        await self._ensure_listening()
         now = clock.utcnow()
         since = await self.bot.pool.fetchval_as(dt.datetime, "SELECT dota_news_since FROM bot_variables")
         results = await asyncio.gather(*(self._poll(source) for source in SOURCES))
@@ -256,6 +282,43 @@ class DotaNews(Cog):
             """
             await self.bot.pool.execute(query, posted_at, post.title, sent_from, *seen_at, gid)
             logger.info("Dota 2 News: sent {!r} first listed by {}", post.title, list(by_source))
+
+    async def _ensure_listening(self) -> None:
+        """Open the connection that listens to Dota2Bot's pushes if it isn't open, e.g. after the database restarted.
+
+        Pushes sent while it was closed are lost: they're only for timing, the polls still catch the posts.
+        """
+        if self.notify_connection is not None and not self.notify_connection.is_closed():
+            return
+        try:
+            self.notify_connection = await asyncpg.connect(env.DATABASE_URL)
+            await self.notify_connection.add_listener(NOTIFY_CHANNEL, self._on_notify)
+        except (OSError, asyncpg.PostgresError) as error:
+            logger.warning("Dota 2 News: couldn't listen to Dota2Bot's pushes, will retry: {!r}", error)
+            return
+        logger.info("Dota 2 News: listening to Dota2Bot's pushes")
+
+    def _on_notify(self, _connection: object, _pid: int, _channel: str, payload: object) -> None:
+        """Save a push from Dota2Bot (asyncpg calls this synchronously, so the saving runs in a task)."""
+        task = asyncio.create_task(self._record_push(str(payload), clock.utcnow()))
+        self._push_tasks.add(task)
+        task.add_done_callback(self._push_tasks.discard)
+
+    async def _record_push(self, payload: str, seen_at: dt.datetime) -> None:
+        """Save when Steam's push of a new announcement arrived, to compare against the polls. Nothing is sent."""
+        try:
+            push = parse_json(SteamPush, payload)
+            query = """
+                INSERT INTO dota_news_steam_client (announcement_gid, title, posted_at, seen_at)
+                VALUES ($1, $2, $3, $4)
+                ON CONFLICT (announcement_gid) DO NOTHING
+            """
+            await self.bot.pool.execute(query, push.announcement_gid, push.title, push.posted_at, seen_at)
+        except Exception as error:  # ruff: ignore[blind-except]
+            embed = discord.Embed(color=0x1A7A8A, title="Dota 2 News: couldn't save Steam's push", description=payload)
+            await self.bot.error_notification_manager.register(error, embed)
+            return
+        logger.info("Dota 2 News: Steam pushed {!r}", push.title)
 
     async def _poll(self, source: Source) -> list[Post]:
         """Get the latest posts from one source; an empty list if it failed, so the other sources still work."""

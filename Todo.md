@@ -2,20 +2,22 @@
 
 - [ ] Check that the invite link's permissions cover every AluBot feature. The list lives in `invite_link` in `src/core/bot.py` and has to match the Guild Install permissions in the Developer Portal (Installation page). Example: `guild.edit(invites_disabled=True)` failed with 403 Missing Permissions because the link doesn't request Manage Server.
 - [ ] Read code from repositories in D:/CODE/_YOINK and simply try to learn the best ideas.
-- [ ] **~March 2027:** check which Steam endpoint lists Dota 2 news first. `src/ext/community/dota_news.py` polls three of them every minute and saves when each one first listed each post in the `dota_news` table. It also saves when SteamDB's post arrived (`dota_news_steamdb`, measure-only: nothing is sent from it). Compare the delays, then keep the fastest endpoint (and maybe a second one as a backup) and drop the rest:
+- [ ] **~March 2027:** check which Steam endpoint lists Dota 2 news first. `src/ext/community/dota_news.py` polls three of them every minute and saves when each one first listed each post in the `dota_news` table. It also saves when SteamDB's post arrived (`dota_news_steamdb`) and when Steam's own push reached Dota2Bot (`dota_news_steam_client`, forwarded with `NOTIFY`). Both are measure-only: nothing is sent from them. Compare the delays, then keep the fastest endpoint (and maybe a second one as a backup) and drop the rest:
 
   ```sql
   SELECT n.title, n.sent_from,
          n.events_api_seen_at - n.posted_at AS events_api,
          n.rss_seen_at - n.posted_at AS rss,
          n.news_api_seen_at - n.posted_at AS news_api,
-         s.seen_at - n.posted_at AS steamdb
+         s.seen_at - n.posted_at AS steamdb,
+         c.seen_at - n.posted_at AS steam_client
   FROM alubot.dota_news n
   LEFT JOIN alubot.dota_news_steamdb s USING (announcement_gid)
+  LEFT JOIN alubot.dota_news_steam_client c USING (announcement_gid)
   ORDER BY n.posted_at DESC;
   ```
 
-  A NULL means that endpoint never listed the post, or it was failing at the time (look for "polling ... failed" warnings in the logs). SteamDB rows with a NULL `announcement_gid` had a link the regex couldn't read: check their `content` and fix `ANNOUNCEMENT_URL_REGEX`. SteamDB gets a head start of up to a minute, since it's timed to the second while the polls run once a minute. If it's ahead by more than that, it knows a trick worth looking into.
+  A NULL means that endpoint never listed the post, or it was failing at the time (look for "polling ... failed" warnings in the logs). SteamDB rows with a NULL `announcement_gid` had a link the regex couldn't read: check their `content` and fix `ANNOUNCEMENT_URL_REGEX`. SteamDB gets a head start of up to a minute, since it's timed to the second while the polls run once a minute. If it's ahead by more than that, it knows a trick worth looking into. An all-NULL `steam_client` column means the push never came: check Dota2Bot's startup log for "isn't in the Dota 2 group". If the push turns out to be fastest, make it a sender too, not just a timer.
 
 ## 📥 From Super Productivity (outdated, probably prune me, please)
 

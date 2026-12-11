@@ -17,7 +17,7 @@ from loguru import logger
 import ext
 from config import env
 from shared import clock, errors, fmt, runtime
-from shared.concepts import BotBase
+from shared.concepts import BotBase, LogNotifier
 from shared.scheduler import Scheduler
 from utils import const
 
@@ -279,6 +279,9 @@ class Bot(BotBase, commands.Bot):
 
     @override
     async def setup_hook(self) -> None:
+        # warnings and logged errors to the notifications channel
+        self.log_notifier = LogNotifier(self)
+        self.log_notifier.start()
         self.bot_app_info = await self.application_info()
         await const.load_emojis(self)
 
@@ -402,6 +405,8 @@ class Bot(BotBase, commands.Bot):
         if (tz_manager := getattr(self, "tz_manager", None)) is not None:
             tz_manager.close()
         await super().close()
+        if (log_notifier := getattr(self, "log_notifier", None)) is not None:
+            await log_notifier.stop()  # before the session closes: it sends with it
         await self.pool.close()
         await self.session.close()
 

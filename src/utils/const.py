@@ -194,5 +194,5 @@ class UserId(DiscordId):
     _object_type = discord.abc.User
 
 
-TEST_CHANNEL_ID: Final = ChannelId(970823670702411810)
+TEST_CHANNEL_ID: Final = ChannelId(1580568280341549076)
 """Channel (in the hideout server) that the test bot account uses instead of the production channels."""

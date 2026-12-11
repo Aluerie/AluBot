@@ -29,7 +29,8 @@ jobs:
       DISCORD_TOKEN_YENBOT: fake
       DATABASE_URL: postgresql://fake
       WEBHOOK_DOTANEWS: https://fake.invalid/dotanews
-      WEBHOOK_ERROR: https://fake.invalid/error
+      WEBHOOK_ERRORS: https://fake.invalid/errors
+      WEBHOOK_NOTIFICATIONS: https://fake.invalid/notifications
       WEBHOOK_SPAM: https://fake.invalid/spam
       PING_PROD_MENTION: fake
       PING_TEST_MENTION: fake

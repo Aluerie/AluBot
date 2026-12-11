@@ -128,8 +128,9 @@ class Bot(BotBase, commands.Bot):
             session,
             test=is_test_account,
             dev_ping=ping_role_mention,
-            error_webhook_url=env.WEBHOOK_ERROR,
+            error_webhook_url=env.WEBHOOK_ERRORS,
             spam_webhook_url=env.WEBHOOK_SPAM,
+            notification_webhook_url=env.WEBHOOK_NOTIFICATIONS,
         )
 
         self.pool: Pool = pool

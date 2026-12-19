@@ -130,7 +130,6 @@ class Bot(BotBase, commands.Bot):
             dev_ping=ping_role_mention,
             error_webhook_url=env.WEBHOOK_ERRORS,
             spam_webhook_url=env.WEBHOOK_SPAM,
-            notification_webhook_url=env.WEBHOOK_NOTIFICATIONS,
         )
 
         self.pool: Pool = pool
@@ -279,7 +278,7 @@ class Bot(BotBase, commands.Bot):
 
     @override
     async def setup_hook(self) -> None:
-        # warnings and logged errors to the notifications channel
+        # warnings and logged errors to the errors channel
         self.log_notifier = LogNotifier(self)
         self.log_notifier.start()
         self.bot_app_info = await self.application_info()

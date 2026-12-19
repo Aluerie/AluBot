@@ -24,7 +24,6 @@ class Env(EnvConfig):
     DATABASE_URL: str  # on the VPS, the systemd unit sets it, overriding .env
     WEBHOOK_DOTANEWS: str
     WEBHOOK_ERRORS: str
-    WEBHOOK_NOTIFICATIONS: str
     WEBHOOK_SPAM: str
     PING_PROD_MENTION: str
     PING_TEST_MENTION: str

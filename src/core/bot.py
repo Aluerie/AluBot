@@ -278,7 +278,7 @@ class Bot(BotBase, commands.Bot):
 
     @override
     async def setup_hook(self) -> None:
-        # warnings and logged errors to the errors channel
+        # warnings and logged errors to #bots
         self.log_notifier = LogNotifier(self)
         self.log_notifier.start()
         self.bot_app_info = await self.application_info()

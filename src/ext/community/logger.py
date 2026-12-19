@@ -308,7 +308,7 @@ class Logger(Cog):
         await self._sync_role(member, self.VOICE_CHAT_ROLE_ID.object, reason="Voice state changed")
 
         old, new = before.channel, after.channel
-        # a voice channel that the bot can't write into must not break the role syncing or spam the error channel
+        # a voice channel that the bot can't write into must not break the role syncing or spam #bots
         with contextlib.suppress(discord.Forbidden):
             if old is None and new is not None:
                 await new.send(f"-# {member.mention}🟢\n-# {new.mention}", allowed_mentions=const.NO_PINGS)

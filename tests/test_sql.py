@@ -7,7 +7,7 @@ table or migration fails here instead of on prod. Queries built with f-strings c
 in the failure message.
 
 Runs only when ``SQL_CHECK_POSTGRES`` holds a connection string of a user who may create databases: CI sets it,
-and at home LalaBot's dev-db container works (``postgresql://postgres:<password>@localhost:5433/postgres``).
+and in dev LalaBot's dev-db container works (``postgresql://postgres:<password>@localhost:5433/postgres``).
 """
 
 import asyncio

@@ -42,7 +42,7 @@ class Dev(DevCog):
 
     @override
     async def cog_load(self) -> None:
-        # only prod (`BOT_ENV=prod`) pings, so a bot running at home doesn't keep the check green
+        # only prod (`BOT_ENV=prod`) pings, so a bot running in dev doesn't keep the check green
         if not self.bot.test and env.HEALTHCHECK_URL and runtime.is_prod():
             self.healthcheck.add_exception_type(aiohttp.ClientError, TimeoutError)
             self.healthcheck.start()

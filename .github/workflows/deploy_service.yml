@@ -35,7 +35,6 @@ jobs:
       PING_TEST_MENTION: fake
       WOLFRAM_TOKEN: fake
       GIT_PERSONAL_TOKEN: fake
-      LOCAL_API_KEY: fake
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

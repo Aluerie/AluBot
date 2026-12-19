@@ -351,6 +351,7 @@ class Bot(BotBase, commands.Bot):
             self.ready_flag = True
         logger.success("Logged in as `{}`", self.user)
         runtime.notify_ready()
+        await self.announce_ready()
 
     @override
     async def start(self) -> None:  # ty: ignore[invalid-method-override]

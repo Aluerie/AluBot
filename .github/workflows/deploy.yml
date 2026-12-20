@@ -101,6 +101,9 @@ jobs:
       packages: write # push to ghcr.io
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the image lists the last 10 commits (the Dockerfile's `commits` stage)
+          fetch-depth: 10
       # the image copies `shared-bot-utilities` from a checkout next to the bot's folder (the `shared` build context)
       - name: Clone Shared-Bot-Utilities
         run: git clone --depth 1 https://github.com/Aluerie/Shared-Bot-Utilities.git ../Shared-Bot-Utilities
@@ -139,19 +142,23 @@ jobs:
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           TAGGED: ${{ env.IMAGE }}:${{ github.sha }}
+          SHA: ${{ github.sha }}
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           port: ${{ secrets.PORT }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: IMAGE,TAGGED
+          envs: IMAGE,TAGGED,SHA
           # `--wait` up to 5 min (the healthcheck's start period, plus some)
           command_timeout: 15m
           script: |
             set -e
+            # the folder holds only compose.yml and .env (the code is in the image); its name is the compose project's
             cd ./AluBot
-            # compose.yml, and .git for the bot's commit messages (it's mounted into the container)
-            git pull --ff-only
+            # this commit's compose.yml (the repository is public); through a temporary file, so a failed download
+            # leaves the old one
+            curl -fsSL --retry 3 -o compose.yml.new "https://raw.githubusercontent.com/Aluerie/AluBot/$SHA/compose.yml"
+            mv compose.yml.new compose.yml
             # the package is public (like the repository), so no `docker login`
             docker pull "$TAGGED"
             # `latest` on the VPS is the deployed image (compose.yml uses it), whatever ghcr.io's `latest` is by now

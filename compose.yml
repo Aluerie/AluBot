@@ -17,7 +17,7 @@ services:
       additional_contexts:
         shared: ../Shared-Bot-Utilities
       args:
-        # the commit, for the image's label (LalaBot's /versions) and the bot's GIT_COMMIT; CI passes it
+        # the commit, for the image's label (LalaBot's /versions); CI passes it
         GIT_COMMIT: ${GIT_COMMIT:-unknown}
     image: ghcr.io/aluerie/alubot
     # a fixed name instead of `alubot-alubot-1`, for `docker logs alubot` and the journal's CONTAINER_NAME
@@ -46,9 +46,6 @@ services:
     user: "1001:1001"
     volumes:
       - /var/run/postgresql:/var/run/postgresql
-      # the repository's history, read-only, for the commit in the "is up" post to #spam (`shared.gh`, pygit2);
-      # .dockerignore keeps .git out of the image
-      - ./.git:/app/AluBot/.git:ro
 
     # Logs go to the systemd journal: `journalctl -t alubot` (the tag is its SYSLOG_IDENTIFIER).
     logging:

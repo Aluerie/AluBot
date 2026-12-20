@@ -44,6 +44,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     uv sync --locked --no-dev --no-install-project --no-editable
 
+# --- commits: the latest commits, for `shared.gh` (the "is up" post to #spam) -----------------------------------------
+# The image has no .git, so the commits go into a text file: the `origin` URL, then the last 10 commits as
+# hash, time and title, separated by \x1f. .git is only mounted here, never copied into the image.
+FROM builder AS commits
+RUN --mount=type=bind,source=.git,target=/tmp/repo/.git \
+    { git -c safe.directory='*' -C /tmp/repo remote get-url origin \
+    && git -c safe.directory='*' -C /tmp/repo log -10 --format='%H%x1f%cI%x1f%s'; } > /commits.txt
+
 # --- runtime: the venv and the bot's code, no uv, git or build leftovers ----------------------------------------------
 FROM ${PYTHON_IMAGE}
 
@@ -76,10 +84,9 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --start-interval=5s 
 
 CMD ["python", "src/main.py"]
 
-# The commit the image was built from (the deploy passes it): a label for LalaBot's /versions, and an environment
-# variable for the bot itself (`shared.gh`): the mounted .git may already be at a newer commit than the running one.
-# Last, so a new commit only changes this metadata, not a layer. Every commit makes a new image, so the deploy
-# restarts the bot on every push, docs-only ones too, the way the systemd deploy did.
+# What changes with every commit, last, so it doesn't rebuild the layers above: the latest commits (see the `commits`
+# stage), and the commit the image was built from as a label, for LalaBot's /versions (the deploy passes it).
+# Every commit makes a new image, so the deploy restarts the bot on every push, docs-only ones too.
+COPY --from=commits /commits.txt commits.txt
 ARG GIT_COMMIT=unknown
 LABEL org.opencontainers.image.revision=$GIT_COMMIT
-ENV GIT_COMMIT=$GIT_COMMIT

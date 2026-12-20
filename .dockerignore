@@ -1,7 +1,7 @@
 # The Dockerfile copies only assets/, src/ and migrations/ and mounts pyproject.toml and uv.lock,
 # but the build context is the whole folder: keep secrets and big folders out of it.
+# (.git stays in: the `commits` stage mounts it to list the latest commits.)
 .env
-.git
 .venv
 .temp
 AluBot.wiki

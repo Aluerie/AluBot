@@ -1,6 +1,6 @@
 # One pull request a month with the GitHub Actions updates. Only those: the Python packages can't go through Dependabot,
 # which checks out this repository alone, so `uv lock` fails on the `../Shared-Bot-Utilities` path dependency;
-# `make update` updates them instead. Merging deploys, after the checks pass.
+# update-dependencies.yml updates them instead. Merging deploys, after the checks pass.
 version: 2
 
 updates:

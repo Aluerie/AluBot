@@ -1,0 +1,60 @@
+# Once a month, what `make update` does, as a pull request: every package in uv.lock to its newest version, and the
+# prek hooks (when the bot has prek.toml). Dependabot can't do it: it checks out this repository alone, so `uv lock`
+# fails on the `../Shared-Bot-Utilities` path dependency. Here it's cloned next to it, like in the deploy.
+# A pull request opened with the workflow's token doesn't trigger CI, and merging it by hand is what deploys,
+# so it's left for a human to merge; the deploy runs the checks first and stops if they fail.
+
+name: Update dependencies
+
+on:
+  schedule:
+    - cron: "0 6 1 * *" # monthly, on the 1st
+  # the "Run workflow" button on GitHub
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-dependencies
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      # `shared-bot-utilities` is a path dependency on a checkout next to the bot's folder, and `uv lock` needs it
+      - name: Clone Shared-Bot-Utilities
+        run: git clone --depth 1 https://github.com/Aluerie/Shared-Bot-Utilities.git ../Shared-Bot-Utilities
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Update uv.lock and the prek hooks
+        id: update
+        run: | # shell
+          # uv says what changed on stderr: "Updated aiohttp v3.14.3 -> v3.14.4", "Added …", "Removed …"
+          uv lock --upgrade 2>&1 | tee uv-lock.log
+          if [ -f prek.toml ]; then uvx prek autoupdate 2>&1 | tee prek.log; fi
+          {
+            echo "changes<<EOF"
+            grep -E '^(Updated|Added|Removed) ' uv-lock.log | sed 's/^/- /' || true
+            [ -f prek.log ] && grep -E '\->' prek.log | sed 's/^/- /' || true
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          rm -f uv-lock.log prek.log
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: auto/update-dependencies
+          delete-branch: true
+          commit-message: "⬆️ Update dependencies"
+          title: "⬆️ Update dependencies"
+          body: |
+            The monthly `make update`: every package in `uv.lock` to its newest version, and the prek hooks.
+
+            ${{ steps.update.outputs.changes }}
+
+            Merging deploys them. CI doesn't run on this PR (it's opened with the workflow's token), but the deploy runs the checks first and stops if they fail.

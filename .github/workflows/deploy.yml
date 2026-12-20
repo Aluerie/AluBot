@@ -133,6 +133,12 @@ jobs:
           # layers from earlier runs (GitHub's cache), so only what changed is rebuilt
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # every push leaves the previous image behind (tagged with its commit): keep the last 10, enough to roll back
+      - uses: actions/delete-package-versions@v5
+        with:
+          package-name: alubot
+          package-type: container
+          min-versions-to-keep: 10
 
   deploy:
     needs: build

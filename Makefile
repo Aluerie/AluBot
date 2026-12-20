@@ -1,6 +1,6 @@
 include .env
 
-# Otherwise `make scp` doesn't work, idk.
+# Recipes are PowerShell, on every OS.
 ifeq ($(OS),Windows_NT)
     SHELL := pwsh.exe
 else
@@ -17,13 +17,13 @@ VPS ?= vps
 
 .PHONY: run
 .SILENT: run
-run:  # Run the bot in the subset-mode, with test account
+run:  # ▶️ Run the bot in the subset-mode, with test account
 	uv run src/main.py --subset-mode --test-account
 
 
 .PHONY: ride
 .SILENT: ride
-ride:  # Run the bot fully, with test account
+ride:  # 🏇 Run the bot fully, with test account
 	uv run src/main.py --test-account
 
 
@@ -35,13 +35,13 @@ docker:  # 🐳 Build and run the bot in Docker on the dev machine, against the 
 
 .PHONY: sync
 .SILENT: sync
-sync:  # Install dependencies
+sync:  # 📦 Install dependencies
 	uv sync --all-extras
 
 
 .PHONY: update
 .SILENT: update
-update:  # Update dependencies
+update:  # ⬆️ Update dependencies
 	uv lock --upgrade
 	make sync
 	prek autoupdate
@@ -49,18 +49,36 @@ update:  # Update dependencies
 
 .PHONY: ruff
 .SILENT: ruff
-ruff:  # Run the Ruff's linter
+ruff:  # 🧹 Run the Ruff's linter
 	uv run ruff check $(sources)
 	uv run ruff format --check $(sources)
 
 
 .PHONY: ty
 .SILENT: ty
-ty:  # Run typechecker (ty)
+ty:  # 🏷️ Run typechecker (ty)
 	uv run ty check .
 
 .PHONY: scp
 .SILENT: scp
-scp:  # Copy required files into the VPS
+scp:  # 📤 Copy .env to the VPS
 	scp .env $(VPS):~/AluBot/.env
 # 	scp -i "${SSH_PRIVATE_KEY}" .env ${SSH_USERNAME}@${SSH_HOST}:~/AluBot/.env
+
+
+.PHONY: logs
+.SILENT: logs
+logs:  # 📜 Follow the bot's log on the VPS live (Ctrl+C to stop)
+	ssh -t $(VPS) journalctl -t alubot -f
+
+
+.PHONY: status
+.SILENT: status
+status:  # 🩺 Show whether the bot's container is running and healthy on the VPS
+	ssh $(VPS) docker ps --all --filter name=^alubot$$
+
+
+.PHONY: restart
+.SILENT: restart
+restart:  # 🔄 Restart the bot's container on the VPS
+	ssh $(VPS) docker restart alubot

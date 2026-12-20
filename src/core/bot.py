@@ -124,6 +124,10 @@ class Bot(BotBase, commands.Bot):
             case_insensitive=True,
             # help_command=None,
         )
+        # The bot never joins voice channels, so it doesn't install discord.py's `voice` extra (PyNaCl, davey):
+        # no "voice will NOT be supported" warnings on every start. Set before `super().__init__`, which logs them.
+        discord.VoiceClient.warn_nacl = False
+        discord.VoiceClient.warn_dave = False
         super().__init__(
             session,
             test=is_test_account,

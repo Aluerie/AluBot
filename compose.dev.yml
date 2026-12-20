@@ -1,0 +1,17 @@
+# Changes to compose.yml for running the container in dev (Docker Desktop): `make docker`, which runs
+#   docker compose -f compose.yml -f compose.dev.yml up --build
+# `!reset` drops the VPS-only settings instead of merging with them.
+services:
+  alubot:
+    # the test account (`make ride`), not prod's; no BOT_ENV=prod (no healthchecks.io pings)
+    command: ["python", "src/main.py", "--test-account"]
+    # DATABASE_URL comes from .env: the dev-db on localhost:5433,
+    # which the host network reaches (Docker Desktop: Settings > Resources > Network > Enable host networking)
+    environment: !reset {}
+    # the image's own non-root user; no PostgreSQL socket to mount
+    user: !reset null
+    volumes: !reset []
+    # Docker Desktop has no systemd journal: back to Docker's default log files (`docker logs alubot`)
+    logging: !reset {}
+    # stopped by Ctrl+C or `docker compose down`, never started again by itself
+    restart: !reset no

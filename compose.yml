@@ -1,0 +1,57 @@
+# AluBot as a Docker Compose service, set up for the VPS. In dev, add compose.dev.yml on top (`make docker`).
+# GitHub Actions builds the image and pushes it to ghcr.io, tagged with the commit; the deploy pulls it on the VPS
+# and tags it `latest` there, so `latest` on the VPS is always the deployed image. On the VPS:
+#   docker compose up -d --wait             start (or recreate after a change here), wait until healthy
+#   docker compose ps                       state and health
+#   docker compose logs -f                  follow the logs (also: journalctl -t alubot)
+#   docker compose restart / stop / down
+# Roll back to an earlier commit's image (ghcr.io keeps every one):
+#   docker pull ghcr.io/aluerie/alubot:<sha> && docker tag ghcr.io/aluerie/alubot:<sha> ghcr.io/aluerie/alubot
+#   docker compose up -d --wait
+services:
+  alubot:
+    # only for `make docker` in dev; the VPS pulls the image that GitHub Actions built (.github/workflows/deploy.yml)
+    build:
+      context: .
+      # Shared-Bot-Utilities, checked out next to this repository; the Dockerfile copies it with `COPY --from=shared`
+      additional_contexts:
+        shared: ../Shared-Bot-Utilities
+      args:
+        # the commit, for the image's label (LalaBot's /versions) and the bot's GIT_COMMIT; CI passes it
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    image: ghcr.io/aluerie/alubot
+    # a fixed name instead of `alubot-alubot-1`, for `docker logs alubot` and the journal's CONTAINER_NAME
+    container_name: alubot
+
+    # Docker starts it again whenever it exits (crash, freeze exit, reboot), except after `docker compose stop`
+    restart: unless-stopped
+    # a tiny init process as PID 1, which passes signals on to the bot and reaps zombie processes
+    init: true
+    # `docker compose stop` sends SIGTERM, then SIGKILL after this long: time to close the connections and the pool
+    stop_grace_period: 30s
+
+    # The host's network, not a private one: Dota2Bot's API stays reachable on the VPS's 127.0.0.1:8000,
+    # and no new Docker networks or firewall rules appear next to the VPN's.
+    network_mode: host
+
+    # Secrets and settings. `environment:` below wins over the same names here.
+    env_file: .env
+    environment:
+      # PostgreSQL through its Unix socket (mounted below), peer authentication as `ubuntu`, so no password.
+      # The user has to be in the URL: the container has no `ubuntu` in /etc/passwd to default to.
+      DATABASE_URL: postgresql://ubuntu@/alubot?host=/var/run/postgresql
+      # tells the bot it's prod (`shared.runtime.is_prod`), e.g. so only prod pings healthchecks.io
+      BOT_ENV: prod
+    # run as the VPS's `ubuntu` user (uid 1001): peer authentication checks the uid that connects to the socket
+    user: "1001:1001"
+    volumes:
+      - /var/run/postgresql:/var/run/postgresql
+      # the repository's history, read-only, for the commit in the "is up" post to #spam (`shared.gh`, pygit2);
+      # .dockerignore keeps .git out of the image
+      - ./.git:/app/AluBot/.git:ro
+
+    # Logs go to the systemd journal: `journalctl -t alubot` (the tag is its SYSLOG_IDENTIFIER).
+    logging:
+      driver: journald
+      options:
+        tag: alubot

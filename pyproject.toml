@@ -23,7 +23,7 @@ dependencies = [
     "asyncpg",
     "beautifulsoup4",
     "click",
-    "discord-py[speed,voice]",
+    "discord-py[speed]",
     "emoji",
     "ffmpeg",
     "githubkit",

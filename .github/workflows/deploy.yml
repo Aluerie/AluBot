@@ -1,0 +1,165 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - "main"
+  # weekly, so the image gets the base image's security updates even when nothing is pushed
+  # (the container is recreated only when the base image changed: SOURCE_DATE_EPOCH below keeps the image identical
+  # otherwise); GitHub pauses this after 60 days without commits
+  schedule:
+    - cron: "57 4 * * 1"
+  # the "Run workflow" button on GitHub
+  workflow_dispatch:
+
+# one run at a time: a newer push waits instead of racing an older one to the VPS
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/aluerie/alubot
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      # a throwaway PostgreSQL for tests/test_sql.py
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # fake values, only so `config.env` loads for the import check; nothing here connects anywhere
+      PROJECT_NAME: AluBot
+      DISCORD_TOKEN_ALUBOT: fake
+      DISCORD_TOKEN_YENBOT: fake
+      DATABASE_URL: postgresql://fake
+      WEBHOOK_DOTANEWS: https://fake.invalid/dotanews
+      WEBHOOK_ERRORS: https://fake.invalid/errors
+      WEBHOOK_SPAM: https://fake.invalid/spam
+      PING_PROD_MENTION: fake
+      PING_TEST_MENTION: fake
+      WOLFRAM_TOKEN: fake
+      GIT_PERSONAL_TOKEN: fake
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # `shared-bot-utilities` is installed from a checkout next to the bot's folder
+      - name: Clone Shared-Bot-Utilities
+        run: git clone --depth 1 https://github.com/Aluerie/Shared-Bot-Utilities.git ../Shared-Bot-Utilities
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check src
+
+      - name: Check formatting
+        run: uv run ruff format --check src
+
+      - name: Type check
+        run: uv run ty check src
+
+      # Finds extensions like `BotBase.get_extensions` does: every module in every category folder of `ext/`.
+      - name: Import the bot and every extension
+        working-directory: src
+        run: |
+          uv run python -c "
+          import importlib, pkgutil, pathlib, main, ext
+          from utils import const
+          # what const.load_emojis does in setup_hook, minus fetching the real emojis from Discord
+          const._RESOLVED_EMOTES.update({e.name: f':{e.name}:' for e in const.Emoji})
+          categories = sorted(p for p in pathlib.Path(ext.__path__[0]).iterdir() if p.is_dir() and not p.name.startswith('_'))
+          modules = [f'ext.{c.name}.{m.name}' for c in categories for m in pkgutil.iter_modules([str(c)]) if not m.name.startswith('_')]
+          for module in modules:
+              importlib.import_module(module)
+          print(f'Imported {len(modules)} extensions')
+          "
+
+      - name: Test
+        run: uv run pytest
+        env:
+          SQL_CHECK_POSTGRES: postgresql://postgres:postgres@localhost:5432/postgres
+
+  build:
+    # a broken commit must not reach the server
+    needs: check
+    # GitHub's ARM runner (free for public repositories): the VPS is ARM too, so a native build, no emulation
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+    steps:
+      - uses: actions/checkout@v4
+      # the image copies `shared-bot-utilities` from a checkout next to the bot's folder (the `shared` build context)
+      - name: Clone Shared-Bot-Utilities
+        run: git clone --depth 1 https://github.com/Aluerie/Shared-Bot-Utilities.git ../Shared-Bot-Utilities
+      # the image's timestamps from the commit, not the build time: a rebuild of the same commit on the same base image
+      # then gives the same image, so the weekly run doesn't restart the bot for nothing
+      - name: Use the commit's time for the image
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          build-contexts: shared=${{ github.workspace }}/../Shared-Bot-Utilities
+          # a newer `python:3.15-slim` (security updates) if there is one
+          pull: true
+          push: true
+          # no provenance attestation: it records the build time, so every build would be a "new" image
+          provenance: false
+          build-args: GIT_COMMIT=${{ github.sha }}
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          # layers from earlier runs (GitHub's cache), so only what changed is rebuilt
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pulling the image and recreating the container
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          TAGGED: ${{ env.IMAGE }}:${{ github.sha }}
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          port: ${{ secrets.PORT }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: IMAGE,TAGGED
+          # `--wait` up to 5 min (the healthcheck's start period, plus some)
+          command_timeout: 15m
+          script: |
+            set -e
+            cd ./AluBot
+            # compose.yml, and .git for the bot's commit messages (it's mounted into the container)
+            git pull --ff-only
+            # the package is public (like the repository), so no `docker login`
+            docker pull "$TAGGED"
+            # `latest` on the VPS is the deployed image (compose.yml uses it), whatever ghcr.io's `latest` is by now
+            docker tag "$TAGGED" "$IMAGE"
+            # recreates the container only when the image or compose.yml changed, then waits until it's healthy:
+            # a bot that crashes or never gets ready fails the deploy
+            docker compose up -d --wait --wait-timeout 300
+            # this bot's images no container uses, older than a week (newer ones stay for a quick rollback).
+            # Only this bot's (its `source` label): other images on the VPS, like the VPN's locally built one, must
+            # survive even while their container is stopped.
+            docker image prune -af --filter until=168h --filter label=org.opencontainers.image.source=https://github.com/Aluerie/AluBot

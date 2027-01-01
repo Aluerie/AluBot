@@ -148,6 +148,7 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "ruff" },
     { name = "ty" },
+    { name = "types-lxml" },
 ]
 
 [package.metadata]
@@ -188,6 +189,7 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "ruff" },
     { name = "ty" },
+    { name = "types-lxml", specifier = ">=2026.2.16" },
 ]
 
 [[package]]
@@ -540,6 +542,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/0a/7c/82c780143c5d443ec171827587540638206668fe73b2529000ff0a0901f8/cryptography-51.0.1-cp39-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:ea75cbfc150a4341ba46e24242031aba4600321941a17b356ee740d9078e1f67", size = 5041309, upload-time = "2026-12-04T04:10:23.097Z" },
     { url = "https://files.pythonhosted.org/packages/01/d2/2a2ba218ba37c393067e62e463357a43f3b15a16bfa13861f8b949a9cbcf/cryptography-51.0.1-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:6fe917cfba469a4a74cb2fd809d8ea31948f6435c3ce188cec79442667ab3490", size = 5231604, upload-time = "2026-12-04T04:10:24.812Z" },
     { url = "https://files.pythonhosted.org/packages/ce/c6/45e5c33ea2d06740f297fb44a351cf9b8d1bc8d633bff45c66716ee7b149/cryptography-51.0.1-cp39-abi3-win_amd64.whl", hash = "sha256:f2fba05f966c2b3e7f04b7978ffaf79c6c857d1535b8345968bd81958ff3f89b", size = 4002915, upload-time = "2026-12-04T04:10:26.556Z" },
+]
+
+[[package]]
+name = "cssselect"
+version = "1.6.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c8/8b/dc32df939ab541fca6ee8964d26aa231dbe231cdc2b2713228161441ba9c/cssselect-1.6.0.tar.gz", hash = "sha256:8c83a7139e97b93aa5ebdc0f46e785f7056a08a8bf201e597a6a2629d7eb11db", size = 51743, upload-time = "2026-10-09T20:05:09.484Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/08/ae/f24b3aac56ba91a29c9d3a31c07a9ad4e9eb500e5d212742bb6d348edaef/cssselect-1.6.0-py3-none-any.whl", hash = "sha256:6df6eab9b264c0f2092a6e386b33610e1684a25e27925ecebe25e3d97cbf3525", size = 22244, upload-time = "2026-10-09T20:05:08.215Z" },
 ]
 
 [[package]]
@@ -903,7 +914,7 @@ wheels = [
 
 [[package]]
 name = "jishaku"
-version = "2.8.1a573+g700fa24.master"
+version = "2.8.1a573+g700fa24.main"
 source = { git = "https://github.com/Gorialis/jishaku.git#700fa24d8b67196bca316661c05b1be5100b1927" }
 dependencies = [
     { name = "braceexpand" },
@@ -2005,6 +2016,42 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/d3/a2/215f2950787a82a5c1a13375f61c9c4b5d3dd4a8c2124c04ac2980d7a9de/ty-1.5.0-py3-none-win32.whl", hash = "sha256:49084437b4a0c782b30ea1b4e31083f23d7719ef9ca078720e8e004bfc444286", size = 14692096, upload-time = "2026-12-17T10:20:24.366Z" },
     { url = "https://files.pythonhosted.org/packages/b2/96/e425c6d203dca6ea6a086a9773f48468221743c4fc08618c83adc0631710/ty-1.5.0-py3-none-win_amd64.whl", hash = "sha256:17498058539ef9ba5fc90259ac0e5837f31e98812ffb7c380316aa59ccdab72a", size = 15916920, upload-time = "2026-12-17T10:20:26.491Z" },
     { url = "https://files.pythonhosted.org/packages/34/c5/c41e424e5727b3406ea243d7d0a29e1bd48a5dc017897bf2842311b95b45/ty-1.5.0-py3-none-win_arm64.whl", hash = "sha256:f0d81d10f852c4c4436846d66de67469e1694713dc815d3219bdda69bc226c58", size = 14900433, upload-time = "2026-12-17T10:20:28.855Z" },
+]
+
+[[package]]
+name = "types-html5lib"
+version = "1.1.11.20261226"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "types-webencodings" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e5/1d/35034b429978c5054054bf87a92f1e75f10dbbb21dc2e506b6871ebd6bd9/types_html5lib-1.1.11.20261226.tar.gz", hash = "sha256:9c223eb93c868e4e8ae6b912b4e9380c40de406d19181ef238c73f1d8a0d513c", size = 18985, upload-time = "2026-12-26T07:56:46.728Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3a/df/7ac086665eb3f0675444772e228074139bbcdad80f87b14a107872ac85a5/types_html5lib-1.1.11.20261226-py3-none-any.whl", hash = "sha256:1a75bbe1df98163a6d46610b1bb17bc74e78d7b481e4958e310f9268bb6a1393", size = 24742, upload-time = "2026-12-26T07:56:46.005Z" },
+]
+
+[[package]]
+name = "types-lxml"
+version = "2026.2.16"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "beautifulsoup4" },
+    { name = "cssselect" },
+    { name = "types-html5lib" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/dd/ad/c70ac8cbdc28eb58a17301c69b4925af54b614e47f9b2ebc9de5cc10f786/types_lxml-2026.2.16.tar.gz", hash = "sha256:b3a1340cc06db98d541c785732f6f68bea438daff4e2b7809ef748d545d01406", size = 161204, upload-time = "2026-02-17T02:34:50.855Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5f/5c/03ec9befbf4bb5309bfd576c6a5ac1c75633f78f6b64cf1f594e97cd3d23/types_lxml-2026.2.16-py3-none-any.whl", hash = "sha256:5dd81ffa54830e5f361988737c5f1d6a0ae48b2742790637ec560df790ea0401", size = 97040, upload-time = "2026-02-17T02:34:49.286Z" },
+]
+
+[[package]]
+name = "types-webencodings"
+version = "0.6.0.20261223"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/cd/ce/a9b51bcd62839a5f80509f65db4c874a65db72146aad224185d6aa38b529/types_webencodings-0.6.0.20261223.tar.gz", hash = "sha256:adf19d22e9b37edcedab7f24a263e2f35a090e978e939b23a218d0bd62a7ba13", size = 7941, upload-time = "2026-12-23T07:58:40.884Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/14/4f/a1650afdca23d0e1c364eba1fcac657b18bf37672b5e40c110f687282620/types_webencodings-0.6.0.20261223-py3-none-any.whl", hash = "sha256:4e00476e4875c5ad383190b10ff82b110c2904d731ba33c1fbfd5e9dc9e9f873", size = 8622, upload-time = "2026-12-23T07:58:40.273Z" },
 ]
 
 [[package]]

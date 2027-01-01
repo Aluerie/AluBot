@@ -25,12 +25,12 @@ class TimeTransformer(app_commands.Transformer):
     """
 
     @override
-    async def transform(self, interaction: Interaction, value: str) -> ParsedTime:  # ty: ignore[invalid-method-override]
+    async def transform(self, interaction: Interaction, value: str) -> ParsedTime:  # ty: ignore[incompatible-method-override]
         timezone = await interaction.client.tz_manager.get_timezone(interaction.user.id) or UTC
         return parse_time(value, now=interaction.created_at, timezone=timezone)
 
     @override
-    async def autocomplete(self, interaction: Interaction, value: str) -> list[app_commands.Choice[str]]:  # ty: ignore[invalid-method-override]
+    async def autocomplete(self, interaction: Interaction, value: str) -> list[app_commands.Choice[str]]:  # ty: ignore[incompatible-method-override]
         if not value.strip():
             examples = ("1h", "tomorrow 9am", "friday 18:00", "eow", "in 3 days")
             return [app_commands.Choice(name=example, value=example) for example in examples]

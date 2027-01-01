@@ -22,7 +22,7 @@ class Uncategorized(Cog):
 
     @app_commands.command(name="coin-flip")
     async def coin_flip(self, interaction: Interaction) -> None:
-        """🪙 Flip a coin: Heads or Tails?"""  # ruff: ignore[missing-trailing-period]
+        """🪙 Flip a coin: Heads or Tails?"""  # ruff: ignore[docstring-summary-without-period]
         word = random.choice(["Heads", "Tails"])
         file = discord.File(const.ASSETS / "images" / "coinflip" / f"{word}.png")
         await interaction.response.send_message(content=word, file=file)

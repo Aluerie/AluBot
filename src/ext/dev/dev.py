@@ -11,7 +11,7 @@ import aiohttp
 import discord
 from discord import app_commands
 from discord.ext import commands
-from jishaku.codeblocks import codeblock_converter
+from jishaku.codeblocks import Codeblock
 from loguru import logger
 
 from config import env
@@ -66,7 +66,7 @@ class Dev(DevCog):
             return
         try:
             await self.bot.pool.fetchval("SELECT 1")
-        except Exception as exc:  # ruff: ignore[blind-except] any database failure just means "not healthy"
+        except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception] any database failure just means "not healthy"
             logger.warning("Healthcheck: skipping the ping, the database doesn't answer: {!r}", exc)
             return
         async with self.bot.session.get(env.HEALTHCHECK_URL, timeout=aiohttp.ClientTimeout(total=10)) as response:
@@ -365,7 +365,7 @@ class Dev(DevCog):
         if jsk_py is None:
             await ctx.reply("It seems, jishaku is not loaded")
             return
-        await ctx.invoke(jsk_py, argument=codeblock_converter(code))
+        await ctx.invoke(jsk_py, argument=Codeblock.convert_raw(code))
 
 
 async def setup(bot: Bot) -> None:

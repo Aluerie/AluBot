@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final, NamedTuple, override
 import aiohttp
 from discord import app_commands
 from loguru import logger
-from lxml import etree  # ty: ignore[unresolved-import]
+from lxml import etree
 
 from shared import cache, clock, errors, fuzzy
 
@@ -480,11 +480,11 @@ class TimeZoneTransformer(app_commands.Transformer):
     """Transformer to use in app_commands."""
 
     @override
-    async def transform(self, interaction: Interaction, value: str) -> TimeZone:  # ty: ignore[invalid-method-override]
+    async def transform(self, interaction: Interaction, value: str) -> TimeZone:  # ty: ignore[incompatible-method-override]
         return interaction.client.tz_manager.resolve(value)
 
     @override
-    async def autocomplete(self, interaction: Interaction, value: str) -> list[app_commands.Choice[str]]:  # ty: ignore[invalid-method-override]
+    async def autocomplete(self, interaction: Interaction, value: str) -> list[app_commands.Choice[str]]:  # ty: ignore[incompatible-method-override]
         tz_manager = interaction.client.tz_manager
         if not value:
             return tz_manager.default_timezones()

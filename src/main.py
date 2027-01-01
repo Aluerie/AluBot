@@ -13,7 +13,7 @@ import asyncio
 
 try:
     # `?tag truststore` in discord.py server. Unfortunately, on average, Windows is very bad with SSL.
-    import truststore  # ty: ignore[unresolved-import] "if it doesn't work" measure, we don't need to install this.
+    import truststore  # ty: ignore[import-not-found] "if it doesn't work" measure, we don't need to install this.
 except ImportError:
     pass
 else:

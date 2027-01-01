@@ -70,7 +70,7 @@ class Chatter(Cog):
         """Community check."""
         if message.guild is None or message.guild.id != const.Guild.community:
             return False
-        return not (message.author.bot or message.webhook_id)
+        return not (message.author.bot and message.webhook_id is not None)
 
     # --- FLAVOUR ------------------------------------------------------------------------------------------------------
 

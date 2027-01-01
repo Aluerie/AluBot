@@ -65,7 +65,7 @@ class Bot(BotBase, commands.Bot):
     """
 
     if TYPE_CHECKING:
-        command_prefix: set[Literal["~", "$"]]  # ty: ignore[invalid-mutable-override]
+        command_prefix: set[Literal["~", "$"]]  # ty: ignore[incompatible-mutable-override]
         listener_connection: asyncpg.Connection[asyncpg.Record]
         tree: AppCommandTree
         user: discord.ClientUser
@@ -277,7 +277,7 @@ class Bot(BotBase, commands.Bot):
     # --- STARTING THE BOT ---------------------------------------------------------------------------------------------
 
     @override
-    def get_extensions(self, *, is_subset_mode: bool) -> tuple[str, ...]:  # ty: ignore[invalid-method-override]
+    def get_extensions(self, *, is_subset_mode: bool) -> tuple[str, ...]:  # ty: ignore[incompatible-method-override]
         """Get list of bot extensions to load: all of them, or in subset mode only those listed in `subset.py`."""
         return super().get_extensions(package=ext, subset=load_subset() if is_subset_mode else None)
 
@@ -359,7 +359,7 @@ class Bot(BotBase, commands.Bot):
         await self.announce_ready()
 
     @override
-    async def start(self) -> None:  # ty: ignore[invalid-method-override]
+    async def start(self) -> None:  # ty: ignore[incompatible-method-override]
         token = env.DISCORD_TOKEN_YENBOT if self.test else env.DISCORD_TOKEN_ALUBOT
         await super().start(token, reconnect=True)
 

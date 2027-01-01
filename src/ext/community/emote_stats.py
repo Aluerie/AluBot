@@ -96,7 +96,7 @@ class EmoteStats(Cog):
             # maybe expand in future if needed? `guild_id` column is already implemented.
             return
 
-        if message.author.bot and not message.webhook_id:
+        if message.author.bot and message.webhook_id is not None:
             # exclude messages from bots but include webhooks so stuff like NQN can work with stats.
             return
 
@@ -271,7 +271,7 @@ class EmoteStats(Cog):
                 WHERE guild_id = $1 AND emote_id = ANY($2::bigint[]) {clause}
                 GROUP BY emote_id
                 ORDER BY total DESC;
-            """  # ruff: ignore[hardcoded-sql-expression]
+            """  # ruff: ignore[suspicious-sql-string-construction]
             records = await self.bot.pool.fetch(query, interaction.guild.id, emote_ids, *args)
 
         rows: list[tuple[int, int]] = [(record[0], record[1]) for record in records]

@@ -79,7 +79,7 @@ class BetaCog(Cog):
             return
         if message.guild.id != const.Guild.hideout:
             return
-        if message.author.bot or message.webhook_id:
+        if message.author.bot or message.webhook_id is not None:
             return
         if not message.content.lower().startswith("test"):
             return

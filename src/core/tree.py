@@ -154,7 +154,7 @@ class AppCommandTree(app_commands.CommandTree["Bot"]):
         interaction: Interaction,
         error: app_commands.AppCommandError,
         /,
-    ) -> None:  # ty: ignore[invalid-method-override]
+    ) -> None:
         """Event: called when any application command error raises an exception."""
         match error:
             case app_commands.CommandInvokeError():

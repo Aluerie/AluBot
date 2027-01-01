@@ -32,6 +32,7 @@ from shared import clock, errors, scheduler
 from shared.scheduler import UTC, Job, WallTime, recurrence, to_wall_time
 from shared.timeparse import ParsedTime, describe_rule, parse_time
 from utils import const, prompts
+lazy from shared.typings import dpy
 lazy from utils.times import TimeTransformer
 
 if TYPE_CHECKING:
@@ -387,11 +388,11 @@ class ReminderIdTransformer(app_commands.Transformer):
         return discord.AppCommandOptionType.integer
 
     @override
-    async def transform(self, interaction: Interaction, value: int) -> int:  # ty: ignore[invalid-method-override]
+    async def transform(self, interaction: Interaction, value: int) -> int:  # ty: ignore[incompatible-method-override]
         return int(value)
 
     @override
-    async def autocomplete(self, interaction: Interaction, value: int | str) -> list[app_commands.Choice[int]]:  # ty: ignore[invalid-method-override]
+    async def autocomplete(self, interaction: Interaction, value: int | str) -> list[app_commands.Choice[int]]:  # ty: ignore[incompatible-method-override]
         jobs: list[Job[ReminderData]] = await interaction.client.scheduler.fetch(KIND, user_id=interaction.user.id)
         query = str(value).lower().lstrip("#")
         choices: list[app_commands.Choice[int]] = []
@@ -681,7 +682,8 @@ class Reminders(Cog):
         when: app_commands.Transform[ParsedTime, TimeTransformer],
         text: app_commands.Range[str, 1, MAX_TEXT_LENGTH] = DEFAULT_TEXT,
         repeat: Repeat = Repeat.never,
-        dm: bool = False,  # ruff: ignore[boolean-type-hint-positional-argument, boolean-default-value-positional-argument]
+        *,
+        dm: bool = False,
     ) -> None:
         """⏰ Set a reminder: I'll ping you when the time comes.
 
@@ -961,7 +963,7 @@ class Reminders(Cog):
         data = job.data
         # the text is typed by users but sent by the bot: only the author may ever be pinged by it
         mentions = discord.AllowedMentions(everyone=False, roles=False, users=[discord.Object(author_id)])
-        send_kwargs: dict[str, Any] = {"embed": embed, "allowed_mentions": mentions}
+        send_kwargs: dpy.SendKwargs = {"embed": embed, "allowed_mentions": mentions}
         if view is not None:
             send_kwargs["view"] = view
 
@@ -969,12 +971,13 @@ class Reminders(Cog):
             try:
                 channel = self.bot.get_channel(data["channel_id"]) or await self.bot.fetch_channel(data["channel_id"])
                 assert isinstance(channel, discord.abc.Messageable)
-                reference = None
+                channel_kwargs = send_kwargs.copy()
+                channel_kwargs["content"] = f"<@{author_id}>"
                 if data["message_id"] is not None:
-                    reference = discord.MessageReference(
+                    channel_kwargs["reference"] = discord.MessageReference(
                         message_id=data["message_id"], channel_id=data["channel_id"], fail_if_not_exists=False
                     )
-                await channel.send(f"<@{author_id}>", reference=reference, **send_kwargs)
+                await channel.send(**channel_kwargs)
             except discord.Forbidden, discord.NotFound, AssertionError:
                 logger.info("Reminder {}: channel {} is unusable, sending a DM.", job.id, data["channel_id"])
             else:

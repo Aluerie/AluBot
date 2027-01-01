@@ -65,6 +65,7 @@ dev = [
     "ty",
     "pytest",
     "pytest-asyncio",
+    "types-lxml>=2026.2.16",
 ]
 
 [[tool.uv.index]]
@@ -81,7 +82,7 @@ all = "error"
 dynamic-function-decorator-return = "ignore" # TwitchIO's decorators return `Any`
 possibly-missing-import = "ignore" # False positives, maybe we'll try it later.
 unsound-assignment = "ignore" # `Any` is fine
-unsound-return-statement = "ignore" # `Any` is fine
+unsound-return = "ignore" # `Any` is fine
 unsound-yield = "ignore" # `Any` is fine
 
 
@@ -101,28 +102,28 @@ ignore = [
     "indentation-with-invalid-multiple",
     "indentation-with-invalid-multiple-comment",
     "over-indented",
-    "incorrect-blank-line-before-class",
+    "incorrect-blank-line-before-class-docstring",
     "docstring-tab-indentation",
-    "triple-single-quotes",
+    "unconventional-docstring-quotes",
     "bad-quotes-inline-string",
     "bad-quotes-multiline-string",
     "bad-quotes-docstring",
     "avoidable-escaped-quote",
     "unnecessary-escaped-quote",
     "missing-trailing-comma",
-    "prohibited-trailing-comma",
+    "unnecessary-trailing-comma",
     "multi-line-implicit-string-concatenation",
     # Docstring related
-    "docstring-missing-exception", 
-    "docstring-missing-returns",
-    "docstring-missing-yields",
+    "undocumented-raised-exception",
+    "missing-docstring-returns-section",
+    "missing-docstring-yields-section",
     "undocumented-magic-method",
     # Complexity memes
     "complex-structure",
-    "too-many-arguments",
+    "too-many-parameters",
     "too-many-branches",
     "too-many-locals",
-    "too-many-positional-arguments",
+    "too-many-positional-parameters",
     "too-many-public-methods",
     "too-many-return-statements",
     "too-many-statements-in-try-clause",
@@ -136,27 +137,27 @@ ignore = [
     "any-type",
     "assert", # assert is fine for "casting" type checks and in tests
     "async-function-with-timeout", # timeouts are not just ``asyncio.timeout()`` in this codebase
-    "blocking-path-method-in-async-function", # I don't like neither ``aiofiles``, ``anyio``, ``trio``
+    "blocking-path-call-in-async-function", # I don't like neither ``aiofiles``, ``anyio``, ``trio``
     "commented-out-code",
     "implicit-namespace-package", # Annoying rule, it doesn't know what we want to be an implicit namespace-package
     "magic-value-comparison", # I hate this rule (quoting @AbstractUmbra)
-    "no-self-use",
+    "unused-self",
     "non-empty-init-module", # we do some stuff here
     "suspicious-non-cryptographic-random-usage",
-    "undefined-local-with-import-star",
-    "undefined-local-with-import-star-usage",
+    "star-import",
+    "possibly-undefined-name-with-star-import",
     # Loguru formats with `{}`, these rules only understand standard `logging`'s `%s` placeholders
-    "logging-too-few-args",
-    "logging-too-many-args",
+    "logging-too-few-arguments",
+    "logging-too-many-arguments",
 ]
 extend-select = [
     # NumPy Doc convention turns these rules off
-    "multi-line-summary-first-line", 
-    "undocumented-param",
+    "multiline-docstring-summary-on-separate-line",
+    "undocumented-parameter",
 ]
 unfixable = [
     "commented-out-code",
-    "unused-noqa",
+    "unused-suppression-comment",
 ]
 flake8-quotes.inline-quotes = "double"
 logger-objects = ["loguru.logger"] # so `blind-except` etc. know `logger.exception` logs the traceback
@@ -165,31 +166,31 @@ logger-objects = ["loguru.logger"] # so `blind-except` etc. know `logger.excepti
 "{src/ext/beta.py,templates/fresh_beta.py,src/xi.py,*.ipynb}" = [
     # These files are my playground to mess around and test stuff.
     "ANN",
-    "D", 
+    "D",
     "missing-copyright-notice",
     "print",
-    "raw-string-in-exception",
-    "unused-method-argument",
-    "unused-noqa",
+    "string-literal-in-exception",
+    "unused-method-parameter",
+    "unused-suppression-comment",
 ]
 "src/ext/*.py" = [
-    "undocumented-param", # I don't want to document all the `ctx: AluContext`
+    "undocumented-parameter", # I don't want to document all the `ctx: AluContext`
 ]
 "**/tests/**/*.py" = [
     "undocumented-public-function", # test names say what they test
     "undocumented-public-method",
     "private-member-access", # tests are allowed to poke at internals
     "unused-async", # fake coroutines have to be `async` even when they don't await
-    "unused-function-argument", # fakes mirror real signatures
-    "hardcoded-password-func-arg", # fake tokens
+    "unused-function-parameter", # fakes mirror real signatures
+    "hardcoded-password-argument", # fake tokens
     "pytest-fixture-autouse",
 ]
 
 [tool.ruff.format]
-quote-style = "double"            
+quote-style = "double"
 indent-style = "space"
-skip-magic-trailing-comma = false        
-line-ending = "auto"              
+skip-magic-trailing-comma = false
+line-ending = "auto"
 
 
 [tool.ruff.lint.flake8-type-checking]

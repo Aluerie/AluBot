@@ -452,7 +452,7 @@ class EmbedDescriptionPaginator(Paginator):
         self.enumeration: bool = enumeration
 
     @override
-    async def format_page(self, entries: str | list[str]) -> discord.Embed:  # ty: ignore[invalid-method-override]
+    async def format_page(self, entries: str | list[str]) -> discord.Embed:  # ty: ignore[incompatible-method-override]
         embed = discord.Embed.from_dict(self.template)
         if isinstance(entries, str):
             # this happens when `per_page == 1`

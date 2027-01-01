@@ -42,7 +42,7 @@ class UiMixin(ui.view.BaseView):
     @override
     async def on_timeout(self) -> None:
         """Disable the items on timeout. Requires `message` to be assigned so the view can edit it."""
-        if self.message is None:
+        if self.message is None or not isinstance(self, (ui.View, ui.LayoutView)):
             return
 
         for child in self.walk_children():
@@ -50,7 +50,7 @@ class UiMixin(ui.view.BaseView):
                 isinstance(child, ui.Button) and child.url is None
             ):
                 child.disabled = True
-        with contextlib.suppress(discord.NotFound, discord.HTTPException):
+        with contextlib.suppress(discord.HTTPException):
             await self.message.edit(view=self)
 
     @override

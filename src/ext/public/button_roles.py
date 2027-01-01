@@ -38,7 +38,7 @@ def role_ids_from_message(message: discord.Message) -> set[int]:
         for component in row.children:
             if (
                 isinstance(component, discord.Button)
-                and component.custom_id
+                and component.custom_id is not None
                 and (match := ROLE_BUTTON_RE.fullmatch(string=component.custom_id))
             ):
                 role_ids.add(int(match["role_id"]))

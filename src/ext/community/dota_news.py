@@ -350,7 +350,7 @@ class DotaNews(Cog):
                 response.raise_for_status()
                 body = await response.read()
             posts = source.parse(body)
-        except Exception as error:  # ruff: ignore[blind-except]
+        except Exception as error:  # ruff: ignore[catch-exception-or-base-exception]
             self.failures[source.name] += 1
             logger.warning(
                 "Dota 2 News: polling {} failed ({} in a row): {!r}", source.name, self.failures[source.name], error
@@ -398,7 +398,7 @@ class DotaNews(Cog):
                 announcement_gid=push.announcement_gid,
             )
             await self._process({"steam_client": [post]}, seen_at)
-        except Exception as error:  # ruff: ignore[blind-except]
+        except Exception as error:  # ruff: ignore[catch-exception-or-base-exception]
             embed = discord.Embed(
                 color=0x1A7A8A, title="Dota 2 News: couldn't handle Steam's push", description=payload
             )
@@ -443,7 +443,7 @@ class DotaNews(Cog):
                     return
                 await asyncio.sleep(NUDGE_INTERVAL)
             logger.warning("Dota 2 News: SteamDB announced {}, but the events API didn't list it in time", gid)
-        except Exception as error:  # ruff: ignore[blind-except]
+        except Exception as error:  # ruff: ignore[catch-exception-or-base-exception]
             embed = discord.Embed(color=0x1A7A8A, title="Dota 2 News: SteamDB nudge failed", description=gid)
             await self.bot.error_notification_manager.register(error, embed)
 

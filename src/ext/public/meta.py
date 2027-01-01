@@ -36,7 +36,7 @@ async def _timed_ping(awaitable: Awaitable[object]) -> float | None:
     try:
         async with asyncio.timeout(5):
             await awaitable
-    except Exception:  # ruff: ignore[blind-except]
+    except Exception:  # ruff: ignore[catch-exception-or-base-exception]
         return None
     return (time.perf_counter() - start) * 1000
 
